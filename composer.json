@@ -1,12 +1,23 @@
 {
     "name": "digbly/ecommerce",
     "description": "Products with variants, orders, payments, carts and coupons",
+    "type": "library",
     "authors": [
         {
             "name": "Digbly",
             "email": "admin@digbly.com"
         }
     ],
+    "require": {
+        "php": "^8.2",
+        "digbly/core": "^1.1",
+        "laravel/framework": "^12.0",
+        "nwidart/laravel-modules": "^12.0"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0",
+        "phpunit/phpunit": "^11.5.50"
+    },
     "extra": {
         "laravel": {
             "providers": [],
@@ -24,7 +35,29 @@
     },
     "autoload-dev": {
         "psr-4": {
-            "Modules\\Ecommerce\\Tests\\": "tests/"
+            "Modules\\Ecommerce\\Tests\\": "tests/",
+            "Workbench\\App\\": "workbench/app/",
+            "Workbench\\Database\\Seeders\\": "workbench/database/seeders/"
+        }
+    },
+    "scripts": {
+        "build": [
+            "@clear-env",
+            "@php vendor/bin/testbench workbench:build --ansi"
+        ],
+        "clear-env": "@php -r \"@unlink('vendor/orchestra/testbench-core/laravel/.env');\"",
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "@clear-env",
+            "@php vendor/bin/testbench serve --ansi"
+        ],
+        "test": "phpunit"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "php-http/discovery": true,
+            "wikimedia/composer-merge-plugin": true
         }
     }
 }

@@ -3,15 +3,13 @@
 namespace Modules\Ecommerce\Tests\Feature;
 
 use Digbly\Core\Auth\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use Modules\Ecommerce\Models\PaymentMethod;
 use Modules\Ecommerce\Models\Product;
 use Modules\Ecommerce\Models\Variant;
-use Tests\TestCase as BaseTestCase;
+use Modules\Ecommerce\Tests\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
-    use RefreshDatabase;
 
     protected function variant(int $price = 1000, int $stock = 5): Variant
     {

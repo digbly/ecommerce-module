@@ -4,10 +4,29 @@ Products with variants, categories, coupons, carts, orders and payments. It ship
 the admin screens and backend services; there is no public storefront yet.
 Shipping is not implemented.
 
-## Setup
+## Standalone environment
+
+The package runs without a host application on Orchestra Testbench with an
+SQLite database:
 
 ```bash
-composer dump-autoload
+composer install
+composer build   # publish assets, recreate the tools database and seed it
+composer serve   # http://127.0.0.1:8000/admin/ecommerce/orders
+composer test    # PHPUnit with SQLite in memory
+```
+
+Sign in with `test@example.com` / `password`. `composer build` deletes all data.
+To use another port, copy `workbench/.env.example` to `workbench/.env` and
+change `SERVER_PORT`.
+
+The module loader points at the parent directory of this package, so the
+checkout directory does not need a fixed name.
+
+## Setup in a host application
+
+```bash
+composer require digbly/ecommerce
 php artisan migrate
 php artisan module:enable Ecommerce
 php artisan permission:generate
