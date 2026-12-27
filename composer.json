@@ -1,0 +1,30 @@
+{
+    "name": "digbly/ecommerce",
+    "description": "Products with variants, orders, payments, carts and coupons",
+    "authors": [
+        {
+            "name": "Digbly",
+            "email": "admin@digbly.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Ecommerce\\": "app/",
+            "Modules\\Ecommerce\\Database\\Factories\\": "database/factories/",
+            "Modules\\Ecommerce\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Ecommerce\\Tests\\": "tests/"
+        }
+    }
+}
