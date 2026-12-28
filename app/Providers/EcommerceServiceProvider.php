@@ -10,6 +10,7 @@ use Digbly\Core\Support\PermissionRegistry;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Debug\ExceptionHandler;
 use Modules\Ecommerce\Console\CancelExpiredOrders;
+use Modules\Ecommerce\Console\PublishScheduledProducts;
 use Modules\Ecommerce\Enums\Permission;
 use Modules\Ecommerce\Payments\Gateways\BankTransfer;
 use Modules\Ecommerce\Payments\Gateways\CashOnDelivery;
@@ -25,7 +26,7 @@ class EcommerceServiceProvider extends ModuleServiceProvider
     protected string $nameLower = 'ecommerce';
 
     /** @var list<string> */
-    protected array $commands = [CancelExpiredOrders::class];
+    protected array $commands = [CancelExpiredOrders::class, PublishScheduledProducts::class];
 
     /** @var list<class-string> */
     protected array $providers = [RouteServiceProvider::class];
@@ -70,12 +71,18 @@ class EcommerceServiceProvider extends ModuleServiceProvider
     protected function configureSchedules(Schedule $schedule): void
     {
         $schedule->command(CancelExpiredOrders::class)->hourly()->withoutOverlapping();
+        $schedule->command(PublishScheduledProducts::class)->everyFiveMinutes()->withoutOverlapping();
     }
 
     protected function registerSettings(): void
     {
         Setting::make('ecommerce_unpaid_expiry_hours')
             ->default((string) CancelExpiredOrders::MIN_HOURS)
+            ->disableShowApi()
+            ->add();
+
+        Setting::make('ecommerce_offline_expiry_hours')
+            ->default('0')
             ->disableShowApi()
             ->add();
     }
@@ -97,6 +104,10 @@ class EcommerceServiceProvider extends ModuleServiceProvider
             'categories' => ['folder-tree', Permission::CategoriesView],
             'coupons' => ['copy', Permission::CouponsView],
             'payment-methods' => ['key-round', Permission::PaymentMethodsView],
+            'shipping-zones' => ['truck', Permission::ShippingView],
+            'tax-rates' => ['receipt', Permission::TaxView],
+            'reviews' => ['star', Permission::ReviewsView],
+            'reports' => ['bar-chart-3', Permission::ReportsView],
             'settings' => ['settings', Permission::SettingsUpdate],
         ];
 

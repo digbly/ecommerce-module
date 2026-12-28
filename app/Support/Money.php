@@ -33,8 +33,34 @@ class Money
         return intdiv($cents, 100).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
-    public static function format(int $cents): string
+    /**
+     * Format cents for display. Without a currency the historical dollar output
+     * is kept; with one, its symbol comes from config('ecommerce.currency_symbols').
+     */
+    public static function format(int $cents, ?string $currency = null): string
     {
-        return '$'.number_format(intdiv($cents, 100)).'.'.str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+        $symbol = '$';
+
+        if (filled($currency)) {
+            $code = strtoupper((string) $currency);
+            $symbols = (array) config('ecommerce.currency_symbols', []);
+            $symbol = $symbols[$code] ?? $code.' ';
+        }
+
+        $absolute = abs($cents);
+        $formatted = number_format(intdiv($absolute, 100)).'.'.str_pad((string) ($absolute % 100), 2, '0', STR_PAD_LEFT);
+
+        return ($cents < 0 ? '-' : '').$symbol.$formatted;
+    }
+
+    public static function symbol(?string $currency = null): string
+    {
+        if (blank($currency)) {
+            return '$';
+        }
+
+        $code = strtoupper((string) $currency);
+
+        return (string) (((array) config('ecommerce.currency_symbols', []))[$code] ?? $code.' ');
     }
 }

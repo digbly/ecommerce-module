@@ -6,6 +6,9 @@
     @php
         $money = fn (?int $cents) => \Modules\Ecommerce\Support\Money::toDecimal($cents);
         $value = $coupon->value === null ? '' : ($coupon->type === 'percent' ? $coupon->value : $money($coupon->value));
+        $selectedProducts = session()->hasOldInput() ? (array) old('products', []) : ($coupon->exists ? $coupon->products->pluck('id')->all() : []);
+        $selectedCategories = session()->hasOldInput() ? (array) old('categories', []) : ($coupon->exists ? $coupon->categories->pluck('id')->all() : []);
+        $hasOld = session()->hasOldInput();
     @endphp
 
     <x-ui.card class="p-5">
@@ -33,7 +36,42 @@
                 <x-ui.input name="expires_at" type="datetime-local" :label="__('ecommerce.fields.expires_at')" :value="$coupon->expires_at?->format('Y-m-d\TH:i')" />
             </div>
 
-            <x-ui.checkbox name="is_active" :label="__('ecommerce.fields.active')" :checked="session()->hasOldInput() ? (bool) old('is_active') : $coupon->is_active" :use-old="false" />
+            <div class="flex flex-wrap gap-6">
+                <x-ui.checkbox name="is_active" :label="__('ecommerce.fields.active')" :checked="$hasOld ? (bool) old('is_active') : $coupon->is_active" :use-old="false" />
+                <x-ui.checkbox name="free_shipping" :label="__('ecommerce.coupons.free_shipping')" :checked="$hasOld ? (bool) old('free_shipping') : $coupon->free_shipping" :use-old="false" />
+                <x-ui.checkbox name="auto_apply" :label="__('ecommerce.coupons.auto_apply')" :checked="$hasOld ? (bool) old('auto_apply') : $coupon->auto_apply" :use-old="false" />
+                <x-ui.checkbox name="stackable" :label="__('ecommerce.coupons.stackable')" :checked="$hasOld ? (bool) old('stackable') : ($coupon->exists ? $coupon->stackable : true)" :use-old="false" />
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+                <div>
+                    <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">{{ __('ecommerce.coupons.products') }}</p>
+                    <div class="max-h-64 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/[0.08] dark:bg-slate-900/60">
+                        @forelse ($products as $product)
+                            <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                                <input type="checkbox" name="products[]" value="{{ $product->id }}" @checked(in_array($product->id, $selectedProducts, true))>
+                                <span>{{ $product->displayName() ?: $product->id }}</span>
+                            </label>
+                        @empty
+                            <p class="text-sm text-slate-500">{{ __('ecommerce.empty') }}</p>
+                        @endforelse
+                    </div>
+                </div>
+
+                <div>
+                    <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">{{ __('ecommerce.coupons.categories') }}</p>
+                    <div class="max-h-64 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/[0.08] dark:bg-slate-900/60">
+                        @forelse ($categories as $category)
+                            <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                                <input type="checkbox" name="categories[]" value="{{ $category->id }}" @checked(in_array($category->id, $selectedCategories, true))>
+                                <span>{{ $category->displayName() ?: $category->id }}</span>
+                            </label>
+                        @empty
+                            <p class="text-sm text-slate-500">{{ __('ecommerce.empty') }}</p>
+                        @endforelse
+                    </div>
+                </div>
+            </div>
 
             <div class="flex justify-end gap-3">
                 <x-ui.button variant="outline" :href="route('admin.ecommerce.coupons.index')">{{ __('ecommerce.actions.back') }}</x-ui.button>

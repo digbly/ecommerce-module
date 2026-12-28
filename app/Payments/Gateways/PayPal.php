@@ -4,10 +4,12 @@ namespace Modules\Ecommerce\Payments\Gateways;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Modules\Ecommerce\Models\Order;
 use Modules\Ecommerce\Models\Payment;
 use Modules\Ecommerce\Models\PaymentMethod;
+use Modules\Ecommerce\Payments\ClosesPayments;
 use Modules\Ecommerce\Payments\PaymentGateway;
 use Modules\Ecommerce\Payments\PaymentIntent;
 use Modules\Ecommerce\Support\CommerceException;
@@ -16,7 +18,7 @@ use Modules\Ecommerce\Support\Money;
 /**
  * PayPal Orders v2. The approval webhook triggers the capture.
  */
-class PayPal implements PaymentGateway
+class PayPal implements ClosesPayments, PaymentGateway
 {
     public function key(): string
     {
@@ -93,10 +95,45 @@ class PayPal implements PaymentGateway
             'gateway' => $this->key(),
             'reference' => $response->json('id'),
             'amount' => $order->total,
+            'currency' => $order->currency,
             'redirect_url' => $approve,
+            'expires_at' => now()->addHours(3),
         ]);
 
         return new PaymentIntent($approve);
+    }
+
+    /**
+     * PayPal has no close endpoint for an approved order, but the capture
+     * webhook refuses cancelled/paid orders, so marking it expired locally is
+     * enough to stop it being treated as open.
+     */
+    public function close(Payment $payment, PaymentMethod $method): bool
+    {
+        return DB::transaction(function () use ($payment): bool {
+            $locked = Payment::query()->lockForUpdate()->find($payment->getKey());
+
+            if (! $locked) {
+                return false;
+            }
+
+            // Never overwrite money that was actually received.
+            if ($locked->status === Payment::STATUS_PAID) {
+                return false;
+            }
+
+            if ($locked->status === Payment::STATUS_EXPIRED) {
+                return true;
+            }
+
+            if ($locked->status !== Payment::STATUS_PENDING) {
+                return false;
+            }
+
+            $locked->markExpired();
+
+            return true;
+        });
     }
 
     public function capture(string $reference, PaymentMethod $method): void

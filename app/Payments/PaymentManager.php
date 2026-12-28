@@ -9,8 +9,10 @@ use Illuminate\Support\Facades\Log;
 use Modules\Ecommerce\Enums\OrderStatus;
 use Modules\Ecommerce\Enums\PaymentStatus;
 use Modules\Ecommerce\Models\Order;
+use Modules\Ecommerce\Models\Payment;
 use Modules\Ecommerce\Models\PaymentMethod;
 use Modules\Ecommerce\Support\CommerceException;
+use Throwable;
 
 class PaymentManager
 {
@@ -75,18 +77,29 @@ class PaymentManager
      */
     public function closePending(Order $order): void
     {
-        foreach ($order->payments()->where('status', 'pending')->get() as $payment) {
+        $method = $order->method;
+
+        foreach ($order->payments()->where('status', Payment::STATUS_PENDING)->get() as $payment) {
             $gateway = $this->gateways[$payment->gateway] ?? null;
 
             if (! $gateway instanceof ClosesPayments) {
                 continue;
             }
 
+            if (! $method) {
+                Log::warning('Payment session could not be closed without a payment method.', [
+                    'order' => $order->number,
+                    'reference' => $payment->reference,
+                ]);
+
+                continue;
+            }
+
             try {
-                if (! $order->method || ! $gateway->close($payment, $order->method)) {
+                if (! $gateway->close($payment, $method)) {
                     Log::warning('Payment session could not be closed.', ['order' => $order->number, 'reference' => $payment->reference]);
                 }
-            } catch (ConnectionException|RequestException $exception) {
+            } catch (Throwable $exception) {
                 report($exception);
             }
         }
@@ -96,7 +109,15 @@ class PaymentManager
     {
         $closable = array_keys(array_filter($this->gateways, fn (PaymentGateway $gateway) => $gateway instanceof ClosesPayments));
 
-        return $order->payments()->where('status', 'pending')->whereIn('gateway', $closable)->exists();
+        if ($closable === []) {
+            return false;
+        }
+
+        return $order->payments()
+            ->where('status', Payment::STATUS_PENDING)
+            ->whereIn('gateway', $closable)
+            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->exists();
     }
 
     public function pay(Order $order, string $returnUrl, string $cancelUrl): PaymentIntent

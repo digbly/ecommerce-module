@@ -8,11 +8,13 @@ use Modules\Ecommerce\Enums\OrderStatus;
 use Modules\Ecommerce\Enums\PaymentStatus;
 use Modules\Ecommerce\Models\Order;
 use Modules\Ecommerce\Payments\PaymentManager;
+use Modules\Ecommerce\Services\OrderNotifier;
 
 class MarkOrderPaid
 {
     public function __construct(
-        protected PaymentManager $payments
+        protected PaymentManager $payments,
+        protected OrderNotifier $notifier
     ) {}
 
     /**
@@ -36,6 +38,8 @@ class MarkOrderPaid
             if ($order->status === OrderStatus::Cancelled) {
                 Log::warning('Payment received for a cancelled order; refund required.', ['order' => $order->number]);
             }
+
+            DB::afterCommit(fn () => $this->notifier->orderPaid($order));
 
             do_action('ecommerce.order.paid', $order);
         });

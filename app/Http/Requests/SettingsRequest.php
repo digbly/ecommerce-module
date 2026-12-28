@@ -14,6 +14,7 @@ class SettingsRequest extends FormRequest
     {
         return [
             'ecommerce_unpaid_expiry_hours' => ['required', 'integer', 'min:'.CancelExpiredOrders::MIN_HOURS, 'max:720'],
+            'ecommerce_offline_expiry_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
         ];
     }
 }

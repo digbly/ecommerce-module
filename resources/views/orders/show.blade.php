@@ -3,7 +3,7 @@
 @section('content')
     @include('ecommerce::partials.header')
 
-    @php $money = fn (int $cents) => \Modules\Ecommerce\Support\Money::format($cents); @endphp
+    @php $money = fn (int $cents) => \Modules\Ecommerce\Support\Money::format($cents, $order->currency); @endphp
 
     @if (session('payment_link'))
         <div class="mb-6">
@@ -16,6 +16,10 @@
     @if (session('payment_instructions'))
         <div class="mb-6"><x-ui.alert variant="success">{!! nl2br(e(session('payment_instructions'))) !!}</x-ui.alert></div>
     @endif
+
+    <div class="mb-4 flex flex-wrap gap-2">
+        <x-ui.button :href="route('admin.ecommerce.orders.invoice', $order)" target="_blank" rel="noopener" variant="secondary" size="sm" icon="file-text">{{ __('ecommerce.orders.invoice') }}</x-ui.button>
+    </div>
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
         <x-ui.card class="overflow-hidden">
@@ -47,6 +51,15 @@
             <div class="space-y-1 p-5 text-right text-sm">
                 <p>{{ __('ecommerce.fields.subtotal') }}: {{ $money($order->subtotal) }}</p>
                 <p>{{ __('ecommerce.fields.discount') }} {{ $order->coupon_code }}: -{{ $money($order->discount) }}</p>
+                @if ($order->shipping_method || $order->shipping_total)
+                    <p>{{ __('ecommerce.orders.shipping_total') }}@if ($order->shipping_method) ({{ $order->shipping_method }})@endif: {{ $money((int) $order->shipping_total) }}</p>
+                @endif
+                @if ($order->tax_total || $order->taxLines->isNotEmpty())
+                    <p>{{ __('ecommerce.orders.tax_total') }}: {{ $money((int) $order->tax_total) }}</p>
+                    @foreach ($order->taxLines as $taxLine)
+                        <p class="text-xs text-slate-500">{{ $taxLine->name }} ({{ number_format($taxLine->rate_basis_points / 100, 2) }}%): {{ $money($taxLine->amount) }}</p>
+                    @endforeach
+                @endif
                 <p class="text-lg font-semibold">{{ __('ecommerce.fields.total') }}: {{ $money($order->total) }} {{ $order->currency }}</p>
             </div>
         </x-ui.card>
@@ -58,6 +71,25 @@
                 <p>{{ $order->customer_phone }}</p>
                 <p>{{ $order->customer_address }}</p>
                 <p class="text-slate-500">{!! nl2br(e($order->note)) !!}</p>
+            </x-ui.card>
+
+            <x-ui.card class="space-y-1 p-5 text-sm">
+                <p class="font-semibold text-slate-900 dark:text-white">{{ __('ecommerce.orders.shipping_address') }}</p>
+                @if ($order->shipping_country || $order->shipping_region || $order->shipping_city || $order->shipping_postcode)
+                    @if ($order->shipping_region || $order->shipping_city)
+                        <p>{{ trim($order->shipping_region.' '.$order->shipping_city) }}</p>
+                    @endif
+                    @if ($order->shipping_postcode)
+                        <p>{{ $order->shipping_postcode }}</p>
+                    @endif
+                    @if ($order->shipping_country)
+                        <p>{{ $order->shipping_country }}</p>
+                    @endif
+                @elseif ($order->customer_address)
+                    <p>{{ $order->customer_address }}</p>
+                @else
+                    <p class="text-slate-500">{{ __('ecommerce.empty') }}</p>
+                @endif
             </x-ui.card>
 
             <x-ui.card class="space-y-3 p-5 text-sm">
@@ -104,4 +136,50 @@
             </x-ui.card>
         </aside>
     </div>
+
+    <x-ui.card class="mt-6 overflow-hidden">
+        <div class="border-b border-slate-200/80 px-5 py-4 dark:border-white/10">
+            <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ __('ecommerce.orders.status_history') }}</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-slate-200/80 bg-slate-50/70 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-white/10 dark:bg-slate-900/40 dark:text-slate-400">
+                    <tr>
+                        <th class="px-5 py-3">{{ __('ecommerce.orders.date') }}</th>
+                        <th class="px-5 py-3">{{ __('ecommerce.fields.status') }}</th>
+                        <th class="px-5 py-3">{{ __('ecommerce.fields.payment_status') }}</th>
+                        <th class="px-5 py-3">{{ __('ecommerce.orders.actor') }}</th>
+                        <th class="px-5 py-3">{{ __('ecommerce.fields.note') }}</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                    @forelse ($order->statusHistory as $entry)
+                        <tr>
+                            <td class="px-5 py-3 whitespace-nowrap text-slate-500">{{ optional($entry->created_at)->format('Y-m-d H:i:s') }}</td>
+                            <td class="px-5 py-3">
+                                {{ $entry->from_status ? __('ecommerce.order_status.'.$entry->from_status) : '—' }}
+                                &rarr;
+                                {{ $entry->to_status ? __('ecommerce.order_status.'.$entry->to_status) : '—' }}
+                            </td>
+                            <td class="px-5 py-3">
+                                {{ $entry->from_payment_status ? __('ecommerce.payment_status.'.$entry->from_payment_status) : '—' }}
+                                &rarr;
+                                {{ $entry->to_payment_status ? __('ecommerce.payment_status.'.$entry->to_payment_status) : '—' }}
+                            </td>
+                            <td class="px-5 py-3">
+                                @if ($entry->actor_id || $entry->actor_type)
+                                    {{ $entry->actor_type ? class_basename($entry->actor_type) : '' }}{{ $entry->actor_id ? ' #'.$entry->actor_id : '' }}
+                                @else
+                                    —
+                                @endif
+                            </td>
+                            <td class="px-5 py-3">{{ $entry->note ?: '—' }}</td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">{{ __('ecommerce.empty') }}</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </x-ui.card>
 @endsection

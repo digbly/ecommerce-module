@@ -65,6 +65,14 @@ class ProductRequest extends TranslatedRequest
             'brand' => __('ecommerce.fields.brand'),
             'status' => __('ecommerce.fields.status'),
             'images' => __('ecommerce.fields.images'),
+            'publish_at' => __('ecommerce.products.publish_at'),
+            'tags' => __('ecommerce.products.tags'),
+            'related_ids' => __('ecommerce.products.related'),
+            'related_ids.*' => __('ecommerce.products.related'),
+            'upsell_ids' => __('ecommerce.products.upsells'),
+            'upsell_ids.*' => __('ecommerce.products.upsells'),
+            'translations.*.meta_title' => __('ecommerce.products.meta_title'),
+            'translations.*.meta_description' => __('ecommerce.products.meta_description'),
         ];
     }
 
@@ -77,12 +85,20 @@ class ProductRequest extends TranslatedRequest
 
         return $this->translationRules() + [
             'translations.*.content' => ['nullable', 'string'],
+            'translations.*.meta_title' => ['nullable', 'string', 'max:255'],
+            'translations.*.meta_description' => ['nullable', 'string', 'max:2000'],
             'status' => ['required', Rule::in([Product::STATUS_DRAFT, Product::STATUS_PUBLISHED])],
             'brand' => ['nullable', 'string', 'max:255'],
             'categories' => ['nullable', 'array'],
             'categories.*' => ['uuid', 'exists:ecommerce_categories,id'],
             'images' => ['nullable', 'array', 'max:20'],
             'images.*' => ['uuid', 'exists:media_items,id'],
+            'publish_at' => ['nullable', 'date'],
+            'tags' => ['nullable', 'string', 'max:1000'],
+            'related_ids' => ['nullable', 'array'],
+            'related_ids.*' => ['uuid', 'exists:ecommerce_products,id'],
+            'upsell_ids' => ['nullable', 'array'],
+            'upsell_ids.*' => ['uuid', 'exists:ecommerce_products,id'],
             'options' => ['array', 'max:'.self::MAX_OPTIONS],
             'options.*.name' => ['required', 'string', 'max:50', 'distinct:ignore_case'],
             'options.*.values' => ['required', 'array', 'min:1', 'max:30'],

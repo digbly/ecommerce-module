@@ -51,7 +51,10 @@
             "@clear-env",
             "@php vendor/bin/testbench serve --ansi"
         ],
-        "test": "phpunit"
+        "test": "phpunit",
+        "lint": "sh -c 'if [ -x vendor/bin/pint ]; then vendor/bin/pint --test; else echo \"Pint is not installed; skipping lint\"; fi'",
+        "format": "sh -c 'if [ -x vendor/bin/pint ]; then vendor/bin/pint; else echo \"Pint is not installed; skipping format\"; fi'",
+        "analyse": "sh -c 'if [ -x vendor/bin/phpstan ]; then vendor/bin/phpstan analyse --memory-limit=1G --no-progress; else echo \"PHPStan/Larastan is not installed; skipping analysis\"; fi'"
     },
     "config": {
         "sort-packages": true,

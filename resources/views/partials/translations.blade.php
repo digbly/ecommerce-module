@@ -33,6 +33,15 @@
                 'value' => $row['description'] ?? '',
             ])
 
+            @if (! empty($withSeo))
+                <x-ui.input name="translations[{{ $index }}][meta_title]" :label="__('ecommerce.products.meta_title')" :value="$row['meta_title'] ?? ''" maxlength="255" />
+                @include('ecommerce::partials.textarea', [
+                    'name' => "translations[$index][meta_description]",
+                    'label' => __('ecommerce.products.meta_description'),
+                    'value' => $row['meta_description'] ?? '',
+                ])
+            @endif
+
             @if (! empty($withContent))
                 <div>
                     <p class="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">{{ __('ecommerce.fields.content') }}</p>

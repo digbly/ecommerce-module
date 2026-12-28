@@ -39,5 +39,21 @@ jobs:
       - name: Validate Composer config
         run: composer validate --no-check-publish
 
+      - name: Lint with Pint (if installed)
+        run: |
+          if [ -x vendor/bin/pint ]; then
+            vendor/bin/pint --test
+          else
+            echo "Pint is not installed; skipping."
+          fi
+
+      - name: Analyse with PHPStan (if installed)
+        run: |
+          if [ -x vendor/bin/phpstan ]; then
+            vendor/bin/phpstan analyse --memory-limit=1G --no-progress
+          else
+            echo "PHPStan/Larastan is not installed; skipping."
+          fi
+
       - name: Run tests
         run: composer test

@@ -24,13 +24,38 @@ class CancelExpiredOrders extends Command
     {
         $hours = max(self::MIN_HOURS, (int) Setting::integer('ecommerce_unpaid_expiry_hours', self::MIN_HOURS));
         $online = array_keys(array_filter($payments->all(), fn ($gateway) => $gateway->isOnline()));
+        $cancelled = $this->cancelStale($online, $hours, $changeStatus);
+
+        // Offline orders never had a gateway session to protect; cancelling
+        // abandoned ones is opt-in so COD/bank orders are not lost by accident.
+        $offlineHours = Setting::integer('ecommerce_offline_expiry_hours');
+        if ($offlineHours !== null && $offlineHours > 0) {
+            $offline = array_keys(array_filter($payments->all(), fn ($gateway) => ! $gateway->isOnline()));
+            $cancelled += $this->cancelStale($offline, $offlineHours, $changeStatus);
+        }
+
+        $this->info("Cancelled {$cancelled} order(s).");
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * @param  list<string>  $drivers
+     */
+    protected function cancelStale(array $drivers, int $hours, ChangeOrderStatus $changeStatus): int
+    {
+        if ($drivers === []) {
+            return 0;
+        }
+
+        $cutoff = now()->subHours($hours);
         $cancelled = 0;
 
         Order::query()
             ->where('status', OrderStatus::Pending->value)
             ->where('payment_status', PaymentStatus::Unpaid->value)
-            ->whereIn('payment_method', $online)
-            ->where('created_at', '<', $cutoff = now()->subHours($hours))
+            ->whereIn('payment_method', $drivers)
+            ->where('created_at', '<', $cutoff)
             ->whereDoesntHave('payments', fn ($query) => $query->where('status', 'pending')->where('created_at', '>=', $cutoff))
             ->eachById(function (Order $order) use ($changeStatus, &$cancelled): void {
                 try {
@@ -41,8 +66,6 @@ class CancelExpiredOrders extends Command
                 }
             });
 
-        $this->info("Cancelled {$cancelled} order(s).");
-
-        return self::SUCCESS;
+        return $cancelled;
     }
 }

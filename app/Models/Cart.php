@@ -12,7 +12,12 @@ class Cart extends Model
 
     protected $table = 'ecommerce_carts';
 
-    protected $fillable = ['user_id', 'coupon_code'];
+    protected $fillable = ['user_id', 'guest_token', 'coupon_code'];
+
+    public function scopeGuest($query)
+    {
+        return $query->whereNotNull('guest_token');
+    }
 
     public function items(): HasMany
     {

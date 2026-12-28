@@ -89,7 +89,9 @@ class Stripe implements ClosesPayments, PaymentGateway
             'gateway' => $this->key(),
             'reference' => $response->json('id'),
             'amount' => $order->total,
+            'currency' => $order->currency,
             'redirect_url' => $response->json('url'),
+            'expires_at' => now()->addHours(24),
         ]);
 
         return new PaymentIntent($response->json('url'));
@@ -108,8 +110,8 @@ class Stripe implements ClosesPayments, PaymentGateway
         $closed = $this->client($method)->post($url.'/expire')->successful()
             || $this->client($method)->get($url)->json('status') === 'expired';
 
-        if ($closed) {
-            $payment->update(['status' => 'expired']);
+        if ($closed && $payment->status !== 'paid') {
+            $payment->markExpired();
         }
 
         return $closed;

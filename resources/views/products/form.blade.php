@@ -23,7 +23,7 @@
         <input type="hidden" name="matrix" x-ref="matrix">
 
         <x-ui.card class="space-y-5 p-5">
-            @include('ecommerce::partials.translations', ['model' => $product, 'withContent' => true])
+            @include('ecommerce::partials.translations', ['model' => $product, 'withContent' => true, 'withSeo' => true])
         </x-ui.card>
 
         <x-ui.card class="space-y-5 p-5">
@@ -34,6 +34,29 @@
             </x-ui.select>
 
             <x-ui.input name="brand" :label="__('ecommerce.fields.brand')" :value="$product->brand" />
+
+            <div class="grid gap-5 sm:grid-cols-2">
+                <x-ui.input name="publish_at" type="datetime-local" :label="__('ecommerce.products.publish_at')" :value="$product->publish_at?->format('Y-m-d\TH:i')" />
+                <x-ui.input name="tags" :label="__('ecommerce.products.tags')" :value="$tags" :hint="__('ecommerce.products.tags_hint')" maxlength="1000" />
+            </div>
+
+            <div class="grid gap-5 sm:grid-cols-2">
+                @foreach ([['name' => 'related_ids', 'label' => __('ecommerce.products.related'), 'selected' => $relatedIds], ['name' => 'upsell_ids', 'label' => __('ecommerce.products.upsells'), 'selected' => $upsellIds]] as $list)
+                    <div>
+                        <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">{{ $list['label'] }}</p>
+                        <div class="max-h-56 space-y-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/80 p-3 dark:border-white/[0.08] dark:bg-slate-900/60">
+                            @forelse ($allProducts as $candidate)
+                                <label class="flex cursor-pointer items-center gap-2 text-sm">
+                                    <input type="checkbox" name="{{ $list['name'] }}[]" value="{{ $candidate->id }}" @checked(in_array($candidate->id, $list['selected'], true))>
+                                    <span>{{ $candidate->displayName() }}</span>
+                                </label>
+                            @empty
+                                <p class="text-sm text-slate-500">{{ __('ecommerce.empty') }}</p>
+                            @endforelse
+                        </div>
+                    </div>
+                @endforeach
+            </div>
 
             <div>
                 <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">{{ __('ecommerce.nav.categories') }}</p>
@@ -134,6 +157,36 @@
                 </table>
             </div>
         </x-ui.card>
+
+        @if ($product->exists && $priceHistory->isNotEmpty())
+            <x-ui.card class="space-y-4 p-5">
+                <h2 class="text-lg font-semibold text-slate-900 dark:text-white">{{ __('ecommerce.products.price_history') }}</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                            <tr>
+                                <th class="px-4 py-3">{{ __('ecommerce.fields.variant') }}</th>
+                                <th class="px-4 py-3">{{ __('ecommerce.products.old_price') }}</th>
+                                <th class="px-4 py-3">{{ __('ecommerce.products.new_price') }}</th>
+                                <th class="px-4 py-3">{{ __('ecommerce.products.changed_at') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-white/[0.06]">
+                            @foreach ($priceHistory as $entry)
+                                <tr>
+                                    <td class="px-4 py-3">
+                                        {{ $entry->variant?->sku ?: ($entry->variant?->options ? implode(' / ', $entry->variant->options) : '—') }}
+                                    </td>
+                                    <td class="px-4 py-3">{{ $entry->old_price !== null ? \Modules\Ecommerce\Support\Money::format($entry->old_price) : '—' }}</td>
+                                    <td class="px-4 py-3">{{ \Modules\Ecommerce\Support\Money::format($entry->new_price) }}</td>
+                                    <td class="px-4 py-3">{{ $entry->created_at?->format('Y-m-d H:i') }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </x-ui.card>
+        @endif
 
         <div class="flex justify-end gap-3">
             <x-ui.button variant="outline" :href="route('admin.ecommerce.products.index')">{{ __('ecommerce.actions.back') }}</x-ui.button>

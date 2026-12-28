@@ -8,7 +8,11 @@ use Modules\Ecommerce\Http\Controllers\CouponController;
 use Modules\Ecommerce\Http\Controllers\OrderController;
 use Modules\Ecommerce\Http\Controllers\PaymentMethodController;
 use Modules\Ecommerce\Http\Controllers\ProductController;
+use Modules\Ecommerce\Http\Controllers\ReportController;
+use Modules\Ecommerce\Http\Controllers\ReviewController;
 use Modules\Ecommerce\Http\Controllers\SettingsController;
+use Modules\Ecommerce\Http\Controllers\ShippingZoneController;
+use Modules\Ecommerce\Http\Controllers\TaxRateController;
 
 $can = fn (Permission $permission): string => RequireAdminPermission::class.':'.$permission->value;
 
@@ -21,6 +25,8 @@ Route::middleware(['auth:web'])
             'categories' => [CategoryController::class, 'category', 'Categories'],
             'coupons' => [CouponController::class, 'coupon', 'Coupons'],
             'payment-methods' => [PaymentMethodController::class, 'method', 'PaymentMethods'],
+            'shipping-zones' => [ShippingZoneController::class, 'zone', 'Shipping'],
+            'tax-rates' => [TaxRateController::class, 'taxRate', 'Tax'],
         ];
 
         foreach ($resources as $name => [$controller, $parameter, $prefix]) {
@@ -38,12 +44,23 @@ Route::middleware(['auth:web'])
 
         Route::prefix('orders')->name('orders.')->group(function () use ($can) {
             Route::get('/', [OrderController::class, 'index'])->middleware($can(Permission::OrdersView))->name('index');
+            Route::get('export', [OrderController::class, 'export'])->middleware($can(Permission::OrdersView))->name('export');
             Route::get('create', [OrderController::class, 'create'])->middleware($can(Permission::OrdersCreate))->name('create');
             Route::post('/', [OrderController::class, 'store'])->middleware($can(Permission::OrdersCreate))->name('store');
             Route::get('{order}', [OrderController::class, 'show'])->middleware($can(Permission::OrdersView))->name('show');
+            Route::get('{order}/invoice', [OrderController::class, 'invoice'])->middleware($can(Permission::OrdersView))->name('invoice');
             Route::put('{order}/status', [OrderController::class, 'status'])->middleware($can(Permission::OrdersUpdate))->name('status');
             Route::put('{order}/payment', [OrderController::class, 'payment'])->middleware($can(Permission::OrdersUpdate))->name('payment');
             Route::post('{order}/payment-link', [OrderController::class, 'paymentLink'])->middleware($can(Permission::OrdersUpdate))->name('payment-link');
+        });
+
+        Route::get('reports', [ReportController::class, 'index'])->middleware($can(Permission::ReportsView))->name('reports.index');
+
+        Route::prefix('reviews')->name('reviews.')->group(function () use ($can) {
+            Route::get('/', [ReviewController::class, 'index'])->middleware($can(Permission::ReviewsView))->name('index');
+            Route::put('{review}/approve', [ReviewController::class, 'approve'])->middleware($can(Permission::ReviewsUpdate))->name('approve');
+            Route::put('{review}/reject', [ReviewController::class, 'reject'])->middleware($can(Permission::ReviewsUpdate))->name('reject');
+            Route::delete('{review}', [ReviewController::class, 'destroy'])->middleware($can(Permission::ReviewsUpdate))->name('destroy');
         });
 
         Route::get('settings', [SettingsController::class, 'edit'])->middleware($can(Permission::SettingsUpdate))->name('settings.edit');

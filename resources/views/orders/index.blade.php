@@ -18,6 +18,7 @@
             </div>
         @endforeach
         <x-ui.button type="submit" variant="secondary">{{ __('ecommerce.actions.search') }}</x-ui.button>
+        <x-ui.button :href="route('admin.ecommerce.orders.export', request()->query())" variant="outline" icon="download">{{ __('ecommerce.orders.export') }}</x-ui.button>
     </form>
 
     <x-ui.card class="overflow-hidden">

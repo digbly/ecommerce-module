@@ -14,6 +14,7 @@ use Modules\Ecommerce\Enums\Permission;
 use Modules\Ecommerce\Http\Requests\ProductRequest;
 use Modules\Ecommerce\Models\Category;
 use Modules\Ecommerce\Models\Product;
+use Modules\Ecommerce\Models\ProductPriceHistory;
 use Modules\Ecommerce\Models\Variant;
 use Modules\Ecommerce\Support\Money;
 
@@ -57,7 +58,7 @@ class ProductController extends Controller
 
     public function edit(Product $product): View
     {
-        return $this->form($product->load(['translations', 'variants', 'categories']));
+        return $this->form($product->load(['translations', 'variants', 'categories', 'tags']));
     }
 
     public function store(ProductRequest $request): RedirectResponse
@@ -101,6 +102,29 @@ class ProductController extends Controller
                 ->values()
                 ->all(),
             'matrix' => $this->matrix($product),
+            'tags' => session()->hasOldInput()
+                ? (string) old('tags', '')
+                : ($product->exists ? $product->tags->pluck('name')->join(', ') : ''),
+            'allProducts' => Product::query()
+                ->with('translations')
+                ->when($product->exists, fn ($query) => $query->whereKeyNot($product->getKey()))
+                ->orderByDesc('created_at')
+                ->limit(200)
+                ->get(),
+            'relatedIds' => session()->hasOldInput()
+                ? array_map('strval', (array) old('related_ids', []))
+                : ($product->exists ? $product->relatedProducts()->pluck('ecommerce_products.id')->all() : []),
+            'upsellIds' => session()->hasOldInput()
+                ? array_map('strval', (array) old('upsell_ids', []))
+                : ($product->exists ? $product->upsells()->pluck('ecommerce_products.id')->all() : []),
+            'priceHistory' => $product->exists
+                ? ProductPriceHistory::query()
+                    ->with('variant')
+                    ->whereIn('variant_id', $product->variants->pluck('id'))
+                    ->latest()
+                    ->limit(50)
+                    ->get()
+                : collect(),
         ]);
     }
 

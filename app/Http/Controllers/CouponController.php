@@ -7,9 +7,12 @@ use Digbly\Core\Http\Controllers\Controller;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Modules\Ecommerce\Enums\Permission;
 use Modules\Ecommerce\Http\Requests\CouponRequest;
+use Modules\Ecommerce\Models\Category;
 use Modules\Ecommerce\Models\Coupon;
+use Modules\Ecommerce\Models\Product;
 
 class CouponController extends Controller
 {
@@ -19,7 +22,7 @@ class CouponController extends Controller
     {
         return view('ecommerce::coupons.index', [
             'title' => __('ecommerce.coupons.title'),
-            'coupons' => Coupon::query()->latest()->paginate(20),
+            'coupons' => Coupon::query()->with(['products', 'categories'])->latest()->paginate(20),
             'abilities' => [
                 'create' => $this->allows($request, Permission::CouponsCreate->value),
                 'update' => $this->allows($request, Permission::CouponsUpdate->value),
@@ -30,7 +33,13 @@ class CouponController extends Controller
 
     public function create(): View
     {
-        return $this->form(new Coupon(['type' => Coupon::TYPE_PERCENT, 'is_active' => true]));
+        return $this->form(new Coupon([
+            'type' => Coupon::TYPE_PERCENT,
+            'is_active' => true,
+            'free_shipping' => false,
+            'auto_apply' => false,
+            'stackable' => true,
+        ]));
     }
 
     public function edit(Coupon $coupon): View
@@ -40,14 +49,22 @@ class CouponController extends Controller
 
     public function store(CouponRequest $request): RedirectResponse
     {
-        Coupon::query()->create($request->attributesForModel());
+        DB::transaction(function () use ($request): void {
+            $coupon = Coupon::query()->create($request->attributesForModel());
+            $coupon->products()->sync($request->productIds());
+            $coupon->categories()->sync($request->categoryIds());
+        });
 
         return $this->done('created');
     }
 
     public function update(CouponRequest $request, Coupon $coupon): RedirectResponse
     {
-        $coupon->update($request->attributesForModel());
+        DB::transaction(function () use ($request, $coupon): void {
+            $coupon->update($request->attributesForModel());
+            $coupon->products()->sync($request->productIds());
+            $coupon->categories()->sync($request->categoryIds());
+        });
 
         return $this->done('updated');
     }
@@ -61,9 +78,13 @@ class CouponController extends Controller
 
     protected function form(Coupon $coupon): View
     {
+        $coupon->loadMissing(['products', 'categories']);
+
         return view('ecommerce::coupons.form', [
             'title' => __('ecommerce.coupons.'.($coupon->exists ? 'edit' : 'create')),
             'coupon' => $coupon,
+            'products' => Product::query()->with('translations')->orderBy('id')->get(),
+            'categories' => Category::query()->with('translations')->orderBy('position')->get(),
         ]);
     }
 

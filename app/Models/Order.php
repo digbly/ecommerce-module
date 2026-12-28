@@ -16,9 +16,11 @@ class Order extends Model
     protected $table = 'ecommerce_orders';
 
     protected $fillable = [
-        'number', 'user_id', 'status', 'payment_status', 'payment_method_id', 'payment_method', 'payment_method_name', 'currency',
+        'number', 'user_id', 'guest_token', 'status', 'payment_status', 'payment_method_id', 'payment_method', 'payment_method_name', 'currency',
         'subtotal', 'discount', 'total', 'coupon_id', 'coupon_code', 'customer_name',
         'customer_email', 'customer_phone', 'customer_address', 'note', 'paid_at', 'cancelled_at',
+        'shipping_zone_id', 'shipping_rate_id', 'shipping_method', 'shipping_total',
+        'tax_total', 'shipping_country', 'shipping_region', 'shipping_city', 'shipping_postcode',
     ];
 
     protected $casts = [
@@ -27,6 +29,8 @@ class Order extends Model
         'subtotal' => 'integer',
         'discount' => 'integer',
         'total' => 'integer',
+        'shipping_total' => 'integer',
+        'tax_total' => 'integer',
         'paid_at' => 'datetime',
         'cancelled_at' => 'datetime',
     ];
@@ -44,6 +48,26 @@ class Order extends Model
     public function method(): BelongsTo
     {
         return $this->belongsTo(PaymentMethod::class, 'payment_method_id');
+    }
+
+    public function shippingZone(): BelongsTo
+    {
+        return $this->belongsTo(ShippingZone::class, 'shipping_zone_id');
+    }
+
+    public function shippingRate(): BelongsTo
+    {
+        return $this->belongsTo(ShippingRate::class, 'shipping_rate_id');
+    }
+
+    public function taxLines(): HasMany
+    {
+        return $this->hasMany(OrderTaxLine::class, 'order_id');
+    }
+
+    public function statusHistory(): HasMany
+    {
+        return $this->hasMany(OrderStatusHistory::class, 'order_id')->orderBy('created_at')->orderBy('id');
     }
 
     /** Kept on the order, so it survives the method being renamed or deleted. */

@@ -29,6 +29,11 @@ class CouponRequest extends FormRequest
             'per_user_limit' => __('ecommerce.fields.per_user_limit'),
             'starts_at' => __('ecommerce.fields.starts_at'),
             'expires_at' => __('ecommerce.fields.expires_at'),
+            'free_shipping' => __('ecommerce.coupons.free_shipping'),
+            'auto_apply' => __('ecommerce.coupons.auto_apply'),
+            'stackable' => __('ecommerce.coupons.stackable'),
+            'products' => __('ecommerce.coupons.products'),
+            'categories' => __('ecommerce.coupons.categories'),
         ];
     }
 
@@ -52,6 +57,13 @@ class CouponRequest extends FormRequest
             'starts_at' => ['nullable', 'date'],
             'expires_at' => ['nullable', 'date', ...($this->filled('starts_at') ? ['after:starts_at'] : [])],
             'is_active' => ['boolean'],
+            'free_shipping' => ['boolean'],
+            'auto_apply' => ['boolean'],
+            'stackable' => ['boolean'],
+            'products' => ['nullable', 'array'],
+            'products.*' => ['uuid', 'exists:ecommerce_products,id'],
+            'categories' => ['nullable', 'array'],
+            'categories.*' => ['uuid', 'exists:ecommerce_categories,id'],
         ];
     }
 
@@ -74,6 +86,25 @@ class CouponRequest extends FormRequest
             'starts_at' => $data['starts_at'] ?? null,
             'expires_at' => $data['expires_at'] ?? null,
             'is_active' => $this->boolean('is_active'),
+            'free_shipping' => $this->boolean('free_shipping'),
+            'auto_apply' => $this->boolean('auto_apply'),
+            'stackable' => $this->boolean('stackable'),
         ];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function productIds(): array
+    {
+        return array_values($this->validated('products', []));
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function categoryIds(): array
+    {
+        return array_values($this->validated('categories', []));
     }
 }

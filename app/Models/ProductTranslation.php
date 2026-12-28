@@ -8,5 +8,7 @@ class ProductTranslation extends Model
 {
     protected $table = 'ecommerce_product_translations';
 
-    protected $fillable = ['product_id', 'locale', 'name', 'slug', 'description', 'content'];
+    protected $fillable = [
+        'product_id', 'locale', 'name', 'slug', 'description', 'content', 'meta_title', 'meta_description',
+    ];
 }

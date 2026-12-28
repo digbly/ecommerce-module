@@ -5,6 +5,7 @@ namespace Modules\Ecommerce\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Variant extends Model
 {
@@ -13,7 +14,8 @@ class Variant extends Model
     protected $table = 'ecommerce_variants';
 
     protected $fillable = [
-        'product_id', 'sku', 'options', 'price', 'compare_at_price', 'stock', 'is_active', 'position',
+        'product_id', 'sku', 'options', 'price', 'compare_at_price', 'stock',
+        'allow_backorder', 'low_stock_threshold', 'is_active', 'position',
     ];
 
     protected $casts = [
@@ -21,12 +23,24 @@ class Variant extends Model
         'price' => 'integer',
         'compare_at_price' => 'integer',
         'stock' => 'integer',
+        'allow_backorder' => 'boolean',
+        'low_stock_threshold' => 'integer',
         'is_active' => 'boolean',
     ];
 
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'product_id');
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class, 'variant_id');
+    }
+
+    public function stockReservations(): HasMany
+    {
+        return $this->hasMany(StockReservation::class, 'variant_id');
     }
 
     public function label(?string $locale = null): string
@@ -48,6 +62,6 @@ class Variant extends Model
 
     public function isPurchasable(): bool
     {
-        return $this->is_active && $this->product?->status === Product::STATUS_PUBLISHED;
+        return $this->is_active && $this->product?->isPublished();
     }
 }

@@ -2,7 +2,8 @@
 
 Products with variants, categories, coupons, carts, orders and payments. It ships
 the admin screens and backend services; there is no public storefront yet.
-Shipping is not implemented.
+Refunds are not automated: mark an order's payment status manually and process
+the refund with the payment provider.
 
 ## Standalone environment
 
@@ -34,6 +35,35 @@ php artisan permission:generate
 
 Unpaid online orders are cancelled by `ecommerce:cancel-expired-orders`, which
 needs the Laravel scheduler (`php artisan schedule:run` every minute).
+Scheduled product publication is handled by the module's scheduled commands;
+run the scheduler as above.
+
+For local exploration, `Modules\Ecommerce\Database\Seeders\EcommerceDemoSeeder`
+seeds an idempotent demo catalogue (categories, products with variants, coupons
+and payment methods). The standalone workbench runs it automatically after
+creating the test user. Model factories for products, variants, categories,
+coupons, orders and payment methods live in `database/factories` and can be used
+directly via `ProductFactory::new()->create()` etc. (the models do not use the
+`HasFactory` trait).
+
+## Backend services
+
+The module keeps its business logic in service and action classes under
+`app/Services` and `app/Actions`, with admin controllers as thin adapters. The
+main domains are:
+
+- **Catalog**: products, translations and localized options, variants, categories,
+  scheduled publishing, bulk updates and CSV handling.
+- **Cart and checkout**: authenticated and guest carts, coupons and discounts,
+  order placement, order history, invoices and exports.
+- **Payments**: payment methods and gateways, payment lifecycle and webhooks,
+  order status transitions, and email notifications at key order events.
+- **Inventory, shipping and tax**: stock handling and adjustments, shipping
+  options/rates and tax calculation used during checkout.
+- **Reviews and reporting**: product reviews and dashboard reports.
+
+The services are framework-native Laravel classes; exceptions for business rule
+failures extend `CommerceException`. Refund handling remains manual.
 
 ## Payment methods
 
@@ -70,3 +100,23 @@ Cancelling an order or marking it paid expires its open Stripe session.
 
 Business rule failures throw `CommerceException` with a translated message.
 Register another payment type with `PaymentManager::register()`.
+
+## Tooling
+
+```bash
+composer validate --no-check-publish  # validate composer.json
+composer lint                          # Pint --test, if vendor/bin/pint is installed
+composer format                        # Pint fix, if installed
+composer analyse                       # PHPStan/Larastan, if vendor/bin/phpstan is installed
+composer test                          # full PHPUnit suite
+```
+
+Configuration for optional static analysis and formatting is committed at the
+repository root (`phpstan.neon.dist`, `pint.json`, `.editorconfig`). The
+`lint`, `format` and `analyse` scripts exit successfully with a skip message
+when the tools are not installed; CI runs them conditionally for the same reason.
+To run them locally, add the dev dependencies yourself, for example:
+
+```bash
+composer require --dev larastan/larastan laravel/pint
+```

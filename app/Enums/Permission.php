@@ -30,6 +30,21 @@ enum Permission: string
 
     case SettingsUpdate = 'ecommerce.settings.update';
 
+    case ShippingView = 'ecommerce.shipping.view';
+    case ShippingCreate = 'ecommerce.shipping.create';
+    case ShippingUpdate = 'ecommerce.shipping.update';
+    case ShippingDelete = 'ecommerce.shipping.delete';
+
+    case TaxView = 'ecommerce.tax.view';
+    case TaxCreate = 'ecommerce.tax.create';
+    case TaxUpdate = 'ecommerce.tax.update';
+    case TaxDelete = 'ecommerce.tax.delete';
+
+    case ReviewsView = 'ecommerce.reviews.view';
+    case ReviewsUpdate = 'ecommerce.reviews.update';
+
+    case ReportsView = 'ecommerce.reports.view';
+
     /**
      * @return list<string>
      */
