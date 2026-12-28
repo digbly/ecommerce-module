@@ -1,7 +1,7 @@
 {
     "name": "digbly/ecommerce",
     "description": "Products with variants, orders, payments, carts and coupons",
-    "type": "library",
+    "type": "digbly-module",
     "authors": [
         {
             "name": "Digbly",
